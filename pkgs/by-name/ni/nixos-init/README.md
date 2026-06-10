@@ -53,8 +53,8 @@ closure. Currently nixos-init comes in at ~500 KiB.
   the systemd initrd. Discovers the metadata image and base directory from
   the booted generation's bootspec so the initrd does not depend on the
   toplevel.
-- `mount-etc-overlay`: Mounts or atomically remounts the `/etc` overlay for
-  the running system. Called from the activation script and `nixos-enter`.
+- `activate`: Mounts or atomically remounts the `/etc` overlay for the
+  running system as part of activation.
 - `resolve-in-root`: Figures out the canonical path inside a chroot.
 
 ## Future

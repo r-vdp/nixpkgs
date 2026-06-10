@@ -1,5 +1,5 @@
 use std::{
-    env, fs,
+    fs,
     os::{
         fd::{AsFd, AsRawFd, BorrowedFd, OwnedFd},
         unix::fs::PermissionsExt,
@@ -45,28 +45,6 @@ impl RwLayout {
     fn work(&self) -> PathBuf {
         self.root.join("work")
     }
-}
-
-/// Entrypoint for the `mount-etc-overlay` binary.
-///
-/// The activation script cannot reference its own toplevel, so it passes
-/// the layout on the command line.
-pub fn mount_etc_overlay() -> Result<()> {
-    let args: Vec<String> = env::args().collect();
-
-    let layout = match args.len() {
-        3 | 4 => EtcLayout {
-            etc: "/etc".to_string(),
-            metadata_image: args[1].clone(),
-            basedir: args[2].clone(),
-            rw: args.get(3).map(|root| RwLayout {
-                root: PathBuf::from(root),
-            }),
-        },
-        _ => bail!("Usage: {} <metadata-image> <basedir> [<rw-state>]", args[0]),
-    };
-
-    setup_etc(&layout)
 }
 
 /// Entrypoint for the `initrd-etc-overlay` binary.

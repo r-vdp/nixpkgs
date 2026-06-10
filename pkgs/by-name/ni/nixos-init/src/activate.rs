@@ -7,7 +7,11 @@ use std::{
 use anyhow::{Context, Result, bail};
 use pathrs::{Root, flags::RenameFlags};
 
-use crate::{config::Config, fs::atomic_symlink};
+use crate::{
+    config::Config,
+    etc_overlay::{EtcLayout, RwLayout, setup_etc},
+    fs::atomic_symlink,
+};
 
 /// Entrypoint for the `activate` binary.
 ///
@@ -26,7 +30,34 @@ pub fn activate_main() -> Result<()> {
     let config =
         Config::from_toplevel(&toplevel, "/").context("Failed to load nixos-init config")?;
 
-    activate("/", &toplevel, &config)
+    let activated = activate("/", &toplevel, &config);
+    let etc_mounted = remount_etc(&config);
+
+    if let (Err(err), Err(_)) = (&activated, &etc_mounted) {
+        log::error!("{err:#}.");
+    }
+    etc_mounted.and(activated)
+}
+
+/// (Re)mount the `/etc` overlay.
+///
+/// Skipped in the initrd, where `initrd-etc-overlay` handles `/sysroot/etc`, and when the overlay
+/// isn't enabled, where `setup-etc.pl` runs from the bash activation script.
+fn remount_etc(config: &Config) -> Result<()> {
+    if env::var_os("IN_NIXOS_SYSTEMD_STAGE1").is_none()
+        && let (Some(meta), Some(base)) = (&config.etc_metadata_image, &config.etc_basedir)
+    {
+        setup_etc(&EtcLayout {
+            etc: "/etc".to_owned(),
+            metadata_image: meta.clone(),
+            basedir: base.clone(),
+            rw: config.etc_overlay_mutable.then(|| RwLayout {
+                root: PathBuf::from("/.rw-etc"),
+            }),
+        })?;
+    }
+
+    Ok(())
 }
 
 /// Activate the system.

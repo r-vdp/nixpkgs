@@ -203,6 +203,13 @@
         t.assertEqual("newgen", machine.succeed("cat /etc/newgen"))
         machine.fail("test -e /etc/newergen")
 
+      with subtest("/etc is remounted even if /usr/bin/env can't be set up"):
+        machine.succeed("rm /usr/bin/env && mkdir /usr/bin/env")
+        machine.fail(f"{newergen} test")
+        t.assertEqual("newergen", machine.succeed("cat /etc/newergen"))
+        machine.succeed("rmdir /usr/bin/env")
+        machine.succeed(f"{newergen} test")
+
       with subtest("stale opaque markers are cleared by initrd on boot (NixOS/nixpkgs#505475)"):
         # Simulate the bug precondition: an opaque /pam.d in the upperdir.
         # /pam.d is guaranteed to exist as a directory in the metadata layer.
