@@ -51,7 +51,6 @@
         device = "/dev/vdb";
         fsType = "ext4";
         autoFormat = true;
-        neededForBoot = true;
       };
       # Without this delay the mount can win the race by chance.
       boot.initrd.systemd.services.delay-rw-etc = {
